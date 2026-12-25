@@ -101,7 +101,7 @@ more(){return head('Бусад')+[['🏠','1. Нүүр хуудас','home'],['�
 goals(){return head('Хуримтлал',1)+S.goals.map(g=>`<div class="card">🎯 ${esc(g.name)}${del('goals',g.id)}<h1>${f(g.amt)}</h1>${bar(g.saved,g.amt)}<small>${pct(g.saved,g.amt)}%, үлдсэн ${f(Math.max(0,g.amt-g.saved))}${g.date?', хугацаа '+g.date:''}</small>${btn('Мөнгө нэмэх',`addGoal('${g.id}')`)}</div>`).join('')+btn('Зорилго нэмэх','goalForm()')},
 loans(){return head('Зээл, өр',1)+S.loans.map(l=>`<div class="card">🏦 ${esc(l.name)}${del('loans',l.id)}<small>Үлдэгдэл</small><h1>${f(l.left)}</h1>${bar(l.amt-l.left,l.amt)}<small>${pct(l.amt-l.left,l.amt)}% төлсөн, сард ${f(l.pay)}</small>${btn('Үлдэгдэл шинэчлэх',`loanLeft('${l.id}')`)}</div>`).join('')+btn('Зээл нэмэх','loanForm()')},
 acc(){return head('Данс',1)+S.acc.map(a=>row('💳',esc(a.name),f(bal(a)),`<button class="x" aria-label="Засах" onclick="accForm('${a.id}')">✎</button>`)).join('')+btn('Данс нэмэх','accForm()')+'<h2>Валютын ханш (гараар)</h2>'+['USD','CNY','EUR','RUB'].map(c=>row('💱',c,S.fx&&S.fx[c]?'₮'+S.fx[c].toLocaleString('en-US'):'—',`<button class="x" aria-label="Ханш засах" onclick="fxForm('${c}')">✎</button>`)).join('')},
-set(){return head('Тохиргоо',1)+row('👤',esc(S.name||'Нэрээ оруулна уу'),'','<button class="x" aria-label="Нэр засах" onclick="nameForm()">✎</button>')+btn(S.light?'🌙 Харанхуй горим':'☀️ Цайвар горим','S.light=!S.light;save()')+btn('Өгөгдөл нөөцлөх','backup()')+btn('Нөөцөөс сэргээх','restore()')+'<h2>Дараагийн шатанд</h2>'+[['🔔','Мэдэгдэл'],['🔒','Аюулгүй байдал'],['🏦','Данс холбох'],['🌐','Хэл: Монгол']].map(([i,l])=>row(i,l)).join('')},
+set(){return head('Тохиргоо',1)+row('👤',esc(S.name||'Нэрээ оруулна уу'),'','<button class="x" aria-label="Нэр засах" onclick="nameForm()">✎</button>')+btn(S.light?'🌙 Харанхуй горим':'☀️ Цайвар горим','S.light=!S.light;save()')+btn(S.pin?'🔓 PIN код арилгах':'🔒 PIN код тохируулах','pinForm()')+btn('Өгөгдөл нөөцлөх','backup()')+btn('Нөөцөөс сэргээх','restore()')+'<h2>Дараагийн шатанд</h2>'+[['🔔','Мэдэгдэл'],['🏦','Данс холбох'],['🌐','Хэл: Монгол']].map(([i,l])=>row(i,l)).join('')},
 report(){const ms=[5,4,3,2,1,0].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1);return [d.getMonth()+1,sum(mon(ym(d),'in')),sum(mon(ym(d),'out'))]}),top=Math.max(1,...ms.flatMap(x=>[x[1],x[2]])),ex=mon(M,'out'),all=sum(ex),cs=Object.keys(CATS).map((c,i)=>[c,sum(ex.filter(t=>t.cat===c)),COL[i]]).filter(x=>x[1]);
  return head('Тайлан',1)+`<div class="card" style="display:flex;height:160px;align-items:flex-end;justify-content:space-around">${ms.map(x=>`<div style="text-align:center"><div style="display:flex;gap:3px;height:110px;align-items:flex-end">${[[x[1],'var(--g)'],[x[2],'var(--r)']].map(([v,c])=>`<i style="width:10px;height:${v/top*100}%;background:${c}"></i>`).join('')}</div><small>${x[0]} сар</small></div>`).join('')}</div><small>Ногоон нь орлого, улаан нь зарлага</small><h2>Энэ сарын зарцуулалт</h2>${donut(cs.map(x=>[x[1]/all*100,x[2]]),cs.length?'₮':'—')}${cs.map(x=>row(`<b style="color:${x[2]}">●</b>`,x[0]+`<small>${f(x[1])}</small>`,pct(x[1],all)+'%')).join('')}<div class="card"><small>Цэвэр хөрөнгө (данс − зээл)</small><h1>${f(total()-sum(S.loans,'left'))}</h1></div>`},
 cal(){const d=new Date(now.getFullYear(),now.getMonth()+off,1),y=d.getFullYear(),mm=d.getMonth(),M=ym(d),first=(new Date(y,mm,1).getDay()+6)%7,days=new Date(y,mm+1,0).getDate(),l=billsOf(M);
@@ -109,6 +109,16 @@ cal(){const d=new Date(now.getFullYear(),now.getMonth()+off,1),y=d.getFullYear()
  for(let i=1;i<=days;i++){const b=l.filter(x=>x.due===M+'-'+p(i));c+=`<span style="${b.length?`background:${b.every(x=>x.tx)?'var(--g)':'var(--r)'}`:M+'-'+p(i)===TODAY?'border:1px solid var(--b)':''}">${i}</span>`}
  return head('Календарь',1)+`<div class="row"><button class="x" aria-label="Өмнөх сар" onclick="off--;draw()">‹</button><div style="text-align:center">${y} оны ${mm+1} сар</div><button class="x" aria-label="Дараах сар" onclick="off++;draw()">›</button></div><div class="card cal">${c}</div>${l.filter(b=>!b.tx).map(billRow).join('')}`}
 };
+const hash=s=>[...'mf'+s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
+const pinAttr='type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required';
+function pinForm(){if(S.pin)return ask('PIN арилгах',inp('a','Одоогийн PIN','',pinAttr),v=>{if(hash(v.a)===S.pin)delete S.pin},'Арилгах');
+ ask('PIN код тохируулах',inp('a','4 оронтой тоо','',pinAttr)+inp('b','Дахин оруулна уу','',pinAttr)+'<small>Мартвал сэргээх боломжгүй. Хоёр удаагийн тоо таарахгүй бол хадгалахгүй.</small>',v=>{if(v.a===v.b)S.pin=hash(v.a)})}
+function lock(){if(!S.pin||$('lk'))return;$('d').close();$('m').inert=$('n').inert=true;
+ const e=document.createElement('div');e.id='lk';e.style.cssText='position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-content:center;text-align:center;padding:30px';
+ e.innerHTML='<h1>🔒</h1><label>PIN кодоо оруулна уу<input type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="text-align:center;font-size:28px"></label><small></small>';
+ document.body.append(e);const i=e.querySelector('input');
+ i.oninput=()=>{if(i.value.length<4)return;if(hash(i.value)===S.pin){e.remove();$('m').inert=$('n').inert=false}else{i.value='';e.querySelector('small').textContent='Код буруу байна'}};i.focus()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
 function setType(k){type=k;draw()}
 function nameForm(){ask('Таны нэр',inp('n','Нэр',S.name||''),v=>S.name=v.n)}
 function fxForm(c){ask(c+' ханш',num('r','1 '+c+' = хэдэн ₮',S.fx&&S.fx[c]||'',0).replace('type="number"','type="number" step="0.01"'),v=>(S.fx=S.fx||{})[c]=+v.r)}
@@ -138,8 +148,9 @@ function goalForm(){ask('Шинэ зорилго',inp('name','Нэр')+num('amt'
 function addGoal(id){ask('Мөнгө нэмэх',num('a','Дүн'),v=>S.goals.find(g=>g.id===id).saved+=+v.a)}
 function loanForm(){ask('Зээл нэмэх',inp('name','Нэр')+num('amt','Зээлсэн дүн')+num('left','Одоогийн үлдэгдэл','',0)+num('pay','Сарын төлөлт')+num('day','Төлөх өдөр',1,1,31),v=>{S.loans.push({id:uid(),name:v.name,amt:+v.amt,left:+v.left,pay:+v.pay});S.rec.push({id:uid(),name:v.name,amt:+v.pay,day:+v.day,cat:'Бусад'})})}
 function loanLeft(id){const l=S.loans.find(x=>x.id===id);ask('Үлдэгдэл',num('a','Одоогийн үлдэгдэл',l.left,0),v=>l.left=+v.a)}
-save();
+save();lock();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
+
 </body>
 </html>
